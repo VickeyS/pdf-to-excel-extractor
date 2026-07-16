@@ -17,6 +17,10 @@ app.secret_key = 'pdf-extractor-secret-key'
 # In-memory storage for extracted data
 extracted_data = {}
 
+@app.route('/')
+def index():
+    return send_file(os.path.join(os.path.dirname(__file__), 'index.html'))
+
 @app.route('/api/health', methods=['GET'])
 def health():
     return jsonify({'status': 'healthy', 'service': 'PDF to Excel Extractor'}), 200
