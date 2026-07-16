@@ -598,7 +598,7 @@
 
   <script>
     // Determine API URL based on environment
-    const DEFAULT_API_URL = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+    const DEFAULT_API_URL = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || !window.location.hostname
       ? 'http://localhost:5000'
       : `https://${window.location.hostname.replace('pdf-extractor', 'pdf-extractor-api')}`;
     
