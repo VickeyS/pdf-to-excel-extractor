@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PDF to Excel Extractor</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .container {
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      max-width: 700px;
+      width: 100%;
+      padding: 40px;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .header h1 {
+      color: #333;
+      font-size: 28px;
+      margin-bottom: 8px;
+    }
+
+    .header p {
+      color: #666;
+      font-size: 14px;
+    }
+
+    .upload-area {
+      border: 3px dashed #667eea;
+      border-radius: 15px;
+      padding: 40px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      background: #f8f9ff;
+      margin-bottom: 20px;
+    }
+
+    .upload-area:hover {
+      border-color: #764ba2;
+      background: #eff2ff;
+    }
+
+    .upload-area.dragover {
+      border-color: #764ba2;
+      background: #e8ebf8;
+    }
+
+    .upload-icon {
+      font-size: 48px;
+      margin-bottom: 15px;
+    }
+
+    .upload-area h3 {
+      color: #333;
+      margin-bottom: 8px;
+    }
+
+    .upload-area p {
+      color: #666;
+      font-size: 13px;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    .file-list {
+      background: #f8f9ff;
+      border-radius: 10px;
+      padding: 15px;
+      margin-bottom: 20px;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    .file-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px;
+      background: white;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      border-left: 4px solid #667eea;
+    }
+
+    .file-item.processing {
+      opacity: 0.6;
+    }
+
+    .file-name {
+      font-size: 13px;
+      color: #333;
+      flex: 1;
+    }
+
+    .file-status {
+      font-size: 12px;
+      padding: 4px 8px;
+      border-radius: 4px;
+      margin: 0 8px;
+    }
+
+    .file-status.success {
+      background: #d4edda;
+      color: #155724;
+    }
+
+    .file-status.error {
+      background: #f8d7da;
+      color: #721c24;
+    }
+
+    .file-status.processing {
+      background: #d1ecf1;
+      color: #0c5460;
+    }
+
+    .remove-btn {
+      background: #ff6b6b;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      padding: 4px 8px;
+      cursor: pointer;
+      font-size: 12px;
+      transition: background 0.3s ease;
+    }
+
+    .remove-btn:hover {
+      background: #ff5252;
+    }
+
+    .buttons {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    button {
+      flex: 1;
+      padding: 12px 20px;
+      border: none;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: #e9ecef;
+      color: #333;
+    }
+
+    .btn-secondary:hover {
+      background: #dee2e6;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 4px;
+      background: #e9ecef;
+      border-radius: 2px;
+      overflow: hidden;
+      margin-bottom: 20px;
+      display: none;
+    }
+
+    .progress-bar.active {
+      display: block;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+
+    .message {
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 15px;
+      display: none;
+      font-size: 13px;
+    }
+
+    .message.show {
+      display: block;
+    }
+
+    .message.success {
+      background: #d4edda;
+      color: #155724;
+      border-left: 4px solid #28a745;
+    }
+
+    .message.error {
+      background: #f8d7da;
+      color: #721c24;
+      border-left: 4px solid #dc3545;
+    }
+
+    .message.info {
+      background: #d1ecf1;
+      color: #0c5460;
+      border-left: 4px solid #17a2b8;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid #e9ecef;
+    }
+
+    .stat-item {
+      text-align: center;
+    }
+
+    .stat-number {
+      font-size: 24px;
+      font-weight: bold;
+      color: #667eea;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: #666;
+      margin-top: 4px;
+    }
+
+    .preview-section {
+      display: none;
+      margin-top: 30px;
+      padding-top: 20px;
+      border-top: 2px solid #667eea;
+    }
+
+    .preview-section.show {
+      display: block;
+    }
+
+    .preview-section h3 {
+      color: #333;
+      margin-bottom: 15px;
+      font-size: 16px;
+    }
+
+    .preview-table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      overflow: hidden;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+
+    .preview-table thead {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      position: sticky;
+      top: 0;
+    }
+
+    .preview-table th {
+      padding: 12px;
+      text-align: left;
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    .preview-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #f0f0f0;
+      font-size: 12px;
+    }
+
+    .preview-table tbody tr:hover {
+      background: #f8f9ff;
+    }
+
+    .preview-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .preview-buttons {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .btn-export {
+      background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+      color: white;
+      flex: 1;
+    }
+
+    .btn-export:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 25px rgba(40, 167, 69, 0.4);
+    }
+
+    .btn-cancel {
+      background: #e9ecef;
+      color: #333;
+      flex: 1;
+    }
+
+    .btn-cancel:hover {
+      background: #dee2e6;
+    }
+
+    @media (max-width: 500px) {
+      .container {
+        padding: 20px;
+      }
+
+      .header h1 {
+        font-size: 22px;
+      }
+
+      .upload-area {
+        padding: 30px 20px;
+      }
+
+      .buttons {
+        flex-direction: column;
+      }
+    }
+
+    /* Settings panel styling */
+    .container {
+      position: relative;
+    }
+
+    .settings-toggle {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      background: none;
+      border: none;
+      font-size: 20px;
+      cursor: pointer;
+      padding: 5px;
+      border-radius: 50%;
+      transition: transform 0.3s ease, background 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      color: #666;
+      z-index: 10;
+    }
+
+    .settings-toggle:hover {
+      background: #f0f2ff;
+      color: #764ba2;
+      transform: rotate(45deg);
+    }
+
+    .settings-panel {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), margin-bottom 0.4s ease, padding 0.4s ease;
+      background: #f8f9ff;
+      border-radius: 12px;
+      padding: 0 20px;
+      margin-bottom: 0;
+      border: 1px solid transparent;
+    }
+
+    .settings-panel.open {
+      max-height: 200px;
+      padding: 20px;
+      margin-bottom: 20px;
+      border-color: #e2e8f0;
+    }
+
+    .settings-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #475569;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .settings-group {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .settings-input {
+      flex: 1;
+      padding: 10px 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .settings-input:focus {
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.15);
+    }
+
+    .settings-btn-save {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      width: auto;
+      flex: 0 0 auto;
+    }
+
+    .settings-btn-reset {
+      background: #e2e8f0;
+      color: #475569;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      width: auto;
+      flex: 0 0 auto;
+    }
+
+    .settings-btn-reset:hover {
+      background: #cbd5e1;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 12px;
+      font-weight: 500;
+    }
+
+    .status-badge.unknown {
+      background: #f1f5f9;
+      color: #64748b;
+    }
+
+    .status-badge.online {
+      background: #dcfce7;
+      color: #15803d;
+    }
+
+    .status-badge.offline {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <button class="settings-toggle" id="settingsToggle" title="Configure API Server">⚙️</button>
+
+    <div class="header">
+      <h1>📊 PDF to Excel Extractor</h1>
+      <p>Extract data from marksheet PDFs and generate Excel reports</p>
+    </div>
+
+    <div class="settings-panel" id="settingsPanel">
+      <div class="settings-title">
+        <span>Backend API Server Settings</span>
+        <span class="status-badge unknown" id="apiStatusBadge">
+          <span class="status-dot"></span>
+          <span id="apiStatusText">Checking connection...</span>
+        </span>
+      </div>
+      <div class="settings-group">
+        <input type="text" class="settings-input" id="apiUrlInput" placeholder="http://localhost:5000">
+        <button class="settings-btn-save" id="saveSettingsBtn">Save</button>
+        <button class="settings-btn-reset" id="resetSettingsBtn" title="Reset to default">Reset</button>
+      </div>
+    </div>
+
+    <div class="message" id="message"></div>
+
+    <div class="upload-area" id="uploadArea">
+      <div class="upload-icon">📁</div>
+      <h3>Drag and drop PDFs here</h3>
+      <p>or click to select files</p>
+      <input type="file" id="fileInput" multiple accept=".pdf">
+    </div>
+
+    <div class="file-list" id="fileList" style="display: none;"></div>
+
+    <div class="progress-bar" id="progressBar">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <div class="buttons">
+      <button class="btn-primary" id="processBtn" disabled>Process PDFs</button>
+      <button class="btn-secondary" id="clearBtn">Clear All</button>
+    </div>
+
+    <div class="preview-section" id="previewSection">
+      <h3>📋 Preview Extracted Data</h3>
+      <table class="preview-table">
+        <thead>
+          <tr>
+            <th>Enrollment No</th>
+            <th>Name</th>
+            <th>Program</th>
+            <th>Semester</th>
+            <th>SPI</th>
+            <th>CGPA</th>
+            <th>Courses</th>
+          </tr>
+        </thead>
+        <tbody id="previewTableBody">
+        </tbody>
+      </table>
+      <div class="preview-buttons">
+        <button class="btn-primary btn-export" id="exportBtn">📥 Export to Excel</button>
+        <button class="btn-secondary btn-cancel" id="cancelBtn">Cancel</button>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat-item">
+        <div class="stat-number" id="filesCount">0</div>
+        <div class="stat-label">Files Selected</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-number" id="totalRecords">0</div>
+        <div class="stat-label">Total Records</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-number" id="processingTime">0s</div>
+        <div class="stat-label">Processing Time</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Determine API URL based on environment
+    const DEFAULT_API_URL = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+      ? 'http://localhost:5000'
+      : `https://${window.location.hostname.replace('pdf-extractor', 'pdf-extractor-api')}`;
+    
+    let API_URL = localStorage.getItem('pdf_extractor_api_url') || DEFAULT_API_URL;
+
+    const settingsToggle = document.getElementById('settingsToggle');
+    const settingsPanel = document.getElementById('settingsPanel');
+    const apiUrlInput = document.getElementById('apiUrlInput');
+    const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+    const resetSettingsBtn = document.getElementById('resetSettingsBtn');
+    const apiStatusBadge = document.getElementById('apiStatusBadge');
+    const apiStatusText = document.getElementById('apiStatusText');
+
+    // Set initial input value
+    apiUrlInput.value = API_URL;
+
+    // Toggle settings panel
+    settingsToggle.addEventListener('click', () => {
+      settingsPanel.classList.toggle('open');
+    });
+
+    // Save settings
+    saveSettingsBtn.addEventListener('click', async () => {
+      let url = apiUrlInput.value.trim();
+      // Remove trailing slash if present
+      if (url.endsWith('/')) {
+        url = url.slice(0, -1);
+      }
+      if (!url) {
+        url = DEFAULT_API_URL;
+        apiUrlInput.value = url;
+      }
+      
+      API_URL = url;
+      localStorage.setItem('pdf_extractor_api_url', url);
+      
+      saveSettingsBtn.disabled = true;
+      saveSettingsBtn.textContent = 'Saving...';
+      const ok = await checkApiHealth(url);
+      saveSettingsBtn.disabled = false;
+      saveSettingsBtn.textContent = 'Save';
+      
+      if (ok) {
+        showMessage('✓ API URL saved and verified!', 'success');
+        setTimeout(() => settingsPanel.classList.remove('open'), 1000);
+      } else {
+        showMessage('⚠️ API URL saved but server is offline or unreachable', 'info');
+      }
+    });
+
+    // Reset settings
+    resetSettingsBtn.addEventListener('click', () => {
+      API_URL = DEFAULT_API_URL;
+      apiUrlInput.value = DEFAULT_API_URL;
+      localStorage.removeItem('pdf_extractor_api_url');
+      checkApiHealth(DEFAULT_API_URL);
+      showMessage('✓ API URL reset to default', 'info');
+    });
+
+    // API Health check
+    async function checkApiHealth(url) {
+      apiStatusBadge.className = 'status-badge unknown';
+      apiStatusText.textContent = 'Testing...';
+      
+      try {
+        const response = await fetch(`${url}/api/health`, {
+          method: 'GET',
+          headers: { 'Accept': 'application/json' }
+        });
+        if (response.ok) {
+          const contentType = response.headers.get('content-type');
+          if (contentType && contentType.includes('application/json')) {
+            const data = await response.json();
+            if (data.status === 'healthy') {
+              apiStatusBadge.className = 'status-badge online';
+              apiStatusText.textContent = 'Online';
+              return true;
+            }
+          }
+        }
+        apiStatusBadge.className = 'status-badge offline';
+        apiStatusText.textContent = 'Offline';
+        return false;
+      } catch (err) {
+        apiStatusBadge.className = 'status-badge offline';
+        apiStatusText.textContent = 'Unreachable';
+        return false;
+      }
+    }
+
+    // Check health on load
+    checkApiHealth(API_URL);
+
+    const uploadArea = document.getElementById('uploadArea');
+    const fileInput = document.getElementById('fileInput');
+    const fileList = document.getElementById('fileList');
+    const processBtn = document.getElementById('processBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const message = document.getElementById('message');
+    const progressBar = document.getElementById('progressBar');
+    const progressFill = document.getElementById('progressFill');
+    const filesCount = document.getElementById('filesCount');
+    const totalRecords = document.getElementById('totalRecords');
+    const processingTime = document.getElementById('processingTime');
+    const previewSection = document.getElementById('previewSection');
+    const previewTableBody = document.getElementById('previewTableBody');
+    const exportBtn = document.getElementById('exportBtn');
+    const cancelBtn = document.getElementById('cancelBtn');
+
+    let selectedFiles = [];
+    let startTime = 0;
+    let currentSessionId = null;
+
+    // Upload area interactions
+    uploadArea.addEventListener('click', () => fileInput.click());
+
+    uploadArea.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      uploadArea.classList.add('dragover');
+    });
+
+    uploadArea.addEventListener('dragleave', () => {
+      uploadArea.classList.remove('dragover');
+    });
+
+    uploadArea.addEventListener('drop', (e) => {
+      e.preventDefault();
+      uploadArea.classList.remove('dragover');
+      handleFiles(e.dataTransfer.files);
+    });
+
+    fileInput.addEventListener('change', (e) => {
+      handleFiles(e.target.files);
+    });
+
+    function handleFiles(files) {
+      const pdfFiles = Array.from(files).filter(f => f.type === 'application/pdf');
+      if (pdfFiles.length === 0) {
+        showMessage('Please select PDF files', 'error');
+        return;
+      }
+      selectedFiles = pdfFiles;
+      updateFileList();
+      updateStats();
+    }
+
+    function updateFileList() {
+      if (selectedFiles.length === 0) {
+        fileList.style.display = 'none';
+        return;
+      }
+
+      fileList.style.display = 'block';
+      fileList.innerHTML = selectedFiles.map((file, index) => `
+                <div class="file-item">
+                    <span class="file-name">📄 ${file.name}</span>
+                    <span class="file-status">${(file.size / 1024).toFixed(1)} KB</span>
+                    <button class="remove-btn" onclick="removeFile(${index})">Remove</button>
+                </div>
+            `).join('');
+    }
+
+    function removeFile(index) {
+      selectedFiles.splice(index, 1);
+      updateFileList();
+      updateStats();
+    }
+
+    function updateStats() {
+      filesCount.textContent = selectedFiles.length;
+      processBtn.disabled = selectedFiles.length === 0;
+    }
+
+    clearBtn.addEventListener('click', () => {
+      selectedFiles = [];
+      fileInput.value = '';
+      updateFileList();
+      updateStats();
+      message.classList.remove('show');
+      progressBar.classList.remove('active');
+      previewSection.classList.remove('show');
+      currentSessionId = null;
+    });
+
+    processBtn.addEventListener('click', async () => {
+      if (selectedFiles.length === 0) return;
+
+      startTime = Date.now();
+      processBtn.disabled = true;
+      progressBar.classList.add('active');
+      message.classList.remove('show');
+      previewSection.classList.remove('show');
+
+      const formData = new FormData();
+      selectedFiles.forEach(file => formData.append('files', file));
+      formData.append('session_id', `session_${Date.now()}`);
+
+      try {
+        const response = await fetch(`${API_URL}/api/preview`, {
+          method: 'POST',
+          body: formData,
+        });
+
+        const contentType = response.headers.get('content-type');
+        if (!contentType || !contentType.includes('application/json')) {
+          throw new Error("Invalid API response format (expected JSON). Please click the Gear icon (⚙️) at the top-right to configure the correct Backend API Server URL.");
+        }
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || `Server error: ${response.status}`);
+        }
+
+        currentSessionId = data.session_id;
+        const elapsed = Math.round((Date.now() - startTime) / 1000);
+        processingTime.textContent = `${elapsed}s`;
+        totalRecords.textContent = data.total_records;
+
+        // Display preview data
+        displayPreview(data.records);
+        previewSection.classList.add('show');
+
+        if (data.errors && data.errors.length > 0) {
+          showMessage(`✓ Extracted ${data.total_records} records (${data.errors.length} errors)`, 'info');
+        } else {
+          showMessage('✓ Data extracted successfully! Review and export below.', 'success');
+        }
+      } catch (error) {
+        showMessage(`✗ Error: ${error.message}`, 'error');
+      } finally {
+        processBtn.disabled = false;
+        progressBar.classList.remove('active');
+      }
+    });
+
+    function displayPreview(records) {
+      previewTableBody.innerHTML = records.map(record => `
+        <tr>
+          <td>${record.enrollment_no}</td>
+          <td>${record.name}</td>
+          <td>${record.program}</td>
+          <td>${record.semester}</td>
+          <td>${record.spi}</td>
+          <td>${record.cgpa}</td>
+          <td>${record.course_count} courses</td>
+        </tr>
+      `).join('');
+    }
+
+    exportBtn.addEventListener('click', async () => {
+      if (!currentSessionId) {
+        showMessage('No data to export. Please process files first.', 'error');
+        return;
+      }
+
+      exportBtn.disabled = true;
+      progressBar.classList.add('active');
+
+      try {
+        const response = await fetch(`${API_URL}/api/export`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ session_id: currentSessionId }),
+        });
+
+        if (!response.ok) {
+          throw new Error(`Export failed: ${response.status}`);
+        }
+
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `marksheets_${currentSessionId}.xlsx`;
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+
+        showMessage('✓ Excel file downloaded successfully!', 'success');
+        previewSection.classList.remove('show');
+        selectedFiles = [];
+        updateFileList();
+        updateStats();
+        currentSessionId = null;
+      } catch (error) {
+        showMessage(`✗ Export error: ${error.message}`, 'error');
+      } finally {
+        exportBtn.disabled = false;
+        progressBar.classList.remove('active');
+      }
+    });
+
+    cancelBtn.addEventListener('click', () => {
+      previewSection.classList.remove('show');
+      currentSessionId = null;
+    });
+
+    function showMessage(text, type) {
+      message.textContent = text;
+      message.className = `message show ${type}`;
+      setTimeout(() => {
+        message.classList.remove('show');
+      }, 5000);
+    }
+  </script>
+</body>
+
+</html>

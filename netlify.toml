@@ -1,0 +1,16 @@
+[build]
+  command = "echo 'Frontend is static HTML - no build step needed'"
+  publish = "."
+
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+
+[env]
+  [env.production]
+    [env.production.environment]
+      API_URL = "https://pdf-extractor-api.onrender.com"
+  [env.dev]
+    [env.dev.environment]
+      API_URL = "http://localhost:5000"
